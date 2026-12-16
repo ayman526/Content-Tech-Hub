@@ -11,6 +11,7 @@ import {
 import { extractPdf as extractPdfMicroservice, PdfServiceError } from "@/lib/pdf-processor-client";
 import { parseDocx, parsePlainText } from "@/lib/segment-parser";
 import { unlink, copyFile, mkdir } from "fs/promises";
+import { persistStorageFile } from "@/lib/object-storage";
 import { join } from "path";
 import { randomUUID } from "crypto";
 
@@ -77,6 +78,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const name = `${randomUUID()}.pdf`;
       storedPath = join(PDF_STORAGE_DIR, name);
       await copyFile(tmpPdf, storedPath);
+      await persistStorageFile(storedPath);
     } else if (ext === "pptx" || ext === "ppt") {
       tmpPptx = await saveTmpPptx(file);
       const extracted = await extractPptxStructured(tmpPptx).catch(() => null);

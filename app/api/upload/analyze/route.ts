@@ -23,6 +23,7 @@ import { unlink, copyFile, mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { randomUUID } from "crypto";
 import { toStorageUrl } from "@/lib/storage-path";
+import { persistStorageFile } from "@/lib/object-storage";
 
 const IMAGE_STORAGE_DIR = join(process.cwd(), "storage", "images");
 
@@ -93,6 +94,7 @@ export async function POST(req: NextRequest) {
         const storedName = `${randomUUID()}.docx`;
         const storedPath = join(DOCX_STORAGE_DIR, storedName);
         await writeFile(storedPath, buffer);
+        await persistStorageFile(storedPath);
         docxStoredPath = storedPath;
         console.log("[analyze] DOCX persisted to:", docxStoredPath);
       } catch (err) {
@@ -108,6 +110,7 @@ export async function POST(req: NextRequest) {
         const storedName = `${randomUUID()}.pdf`;
         const candidatePath = join(PDF_STORAGE_DIR, storedName);
         await copyFile(pdfTmpPath!, candidatePath);
+        await persistStorageFile(candidatePath);
         pdfStoredPath = candidatePath;
         console.log("[analyze] PDF persisted to:", pdfStoredPath);
       } catch (err) {
@@ -237,6 +240,7 @@ export async function POST(req: NextRequest) {
         const storedName = `${randomUUID()}.${ext}`;
         const storedPath = join(IMAGE_STORAGE_DIR, storedName);
         await writeFile(storedPath, buffer);
+        await persistStorageFile(storedPath);
         pdfStoredPath = storedPath; // re-use field; downstream just needs a path
         const provider = getOcrProvider();
         const result = await provider.extract({

@@ -326,6 +326,36 @@ async function runTesseractOnImage(
   });
 }
 
+/** Rasterise a PDF with `pdftoppm` (poppler) at 300 DPI and run Tesseract on
+ *  every page. Pages are processed sequentially to keep memory bounded. */
+async function runTesseractOnPdf(
+  pdfPath: string
+): Promise<Array<PreExtractedPage & { page_num?: number }>> {
+  const { mkdtemp, readdir, rm } = await import("fs/promises");
+  const os = await import("os");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "ocr-"));
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const proc = spawn("pdftoppm", ["-r", "300", "-png", pdfPath, path.join(dir, "page")]);
+      let stderr = "";
+      proc.stderr.on("data", (d) => (stderr += d.toString()));
+      proc.on("error", reject);
+      proc.on("close", (code) =>
+        code === 0 ? resolve() : reject(new Error(`pdftoppm exited ${code}: ${stderr.slice(0, 300)}`))
+      );
+    });
+    const files = (await readdir(dir)).filter((f) => f.endsWith(".png")).sort();
+    const out: Array<PreExtractedPage & { page_num?: number }> = [];
+    for (let i = 0; i < files.length; i++) {
+      const r = await runTesseractOnImage(path.join(dir, files[i]));
+      out.push({ page_num: i + 1, ocr_confidence: r.ocr_confidence, blocks: r.blocks });
+    }
+    return out;
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 const TesseractOcrProvider: OcrProvider = {
   name: "tesseract",
   available() {
@@ -340,6 +370,11 @@ const TesseractOcrProvider: OcrProvider = {
     if (tess.length === 0 && filePath && mimeType?.startsWith("image/")) {
       const single = await runTesseractOnImage(filePath);
       tess = [{ page_num: 1, ocr_confidence: single.ocr_confidence, blocks: single.blocks }];
+    }
+    // No pre-extracted pages and we got a PDF → rasterise each page and OCR it.
+    // Previously this path returned zero pages and reported success with no text.
+    if (tess.length === 0 && filePath && (mimeType === "application/pdf" || filePath.toLowerCase().endsWith(".pdf"))) {
+      tess = await runTesseractOnPdf(filePath);
     }
     const pages: OcrPage[] = tess.map((p, i) => {
       const blocks: OcrBlock[] = (p.blocks ?? []).map((b) => ({
@@ -365,6 +400,10 @@ const TesseractOcrProvider: OcrProvider = {
       pages.length > 0
         ? pages.reduce((acc, p) => acc + (p.confidence || 0), 0) / pages.length
         : 0;
+
+    if (!pages.some((p) => p.text.trim())) {
+      throw new Error("Tesseract OCR produced no text for this document");
+    }
 
     return {
       provider: "tesseract",

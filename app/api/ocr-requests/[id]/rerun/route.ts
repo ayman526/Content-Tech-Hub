@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { buildOcrEnrichment } from "@/lib/ocr-pipeline";
 import { toAbsoluteStoragePath } from "@/lib/storage-path";
-import { existsSync } from "fs";
+import { ensureLocalStorageFile } from "@/lib/object-storage";
 import { hasFeature } from "@/lib/plan-features";
 
 /**
@@ -49,7 +49,7 @@ export async function POST(
   }
 
   const absPath = toAbsoluteStoragePath(record.sourceFileUrl);
-  if (!absPath || !existsSync(absPath)) {
+  if (!absPath || !(await ensureLocalStorageFile(absPath))) {
     return NextResponse.json(
       { error: "Source file not found on server. Cannot re-run OCR." },
       { status: 422 },

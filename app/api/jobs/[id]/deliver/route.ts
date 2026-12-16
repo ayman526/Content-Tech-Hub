@@ -16,10 +16,10 @@ import {
   type PdfStructured,
   type OcrStructuredLayout,
 } from "@/lib/pdf-pipeline";
-import { existsSync } from "fs";
 import { readFile as fsReadFile } from "fs/promises";
 import path from "path";
 import { toAbsoluteStoragePath } from "@/lib/storage-path";
+import { ensureLocalStorageFile } from "@/lib/object-storage";
 import {
   expandMarkdownSegments,
   parseCellHint,
@@ -330,7 +330,7 @@ export async function GET(
   const ocrSourceExists =
     typeof ocrSourcePath === "string" &&
     ocrSourcePath !== "#" &&
-    existsSync(ocrSourcePath);
+    (await ensureLocalStorageFile(ocrSourcePath));
 
   // ── Effective format (auto-detect from source when not explicitly given) ──
   let effectiveFormat = formatParam;
@@ -390,7 +390,7 @@ export async function GET(
     const hasPptx =
       typeof originalPptxPath === "string" &&
       originalPptxPath !== "#" &&
-      existsSync(originalPptxPath);
+      (await ensureLocalStorageFile(originalPptxPath));
 
     if (hasPptx) {
       console.log("[deliver] Generating translated PPTX:", originalPptxPath);
@@ -417,7 +417,7 @@ export async function GET(
       fileType === "docx" &&
       typeof originalDocxPath === "string" &&
       originalDocxPath !== "#" &&
-      existsSync(originalDocxPath);
+      (await ensureLocalStorageFile(originalDocxPath));
 
     let docxBuffer: Buffer;
     if (hasOriginalDocx) {
@@ -446,7 +446,7 @@ export async function GET(
     const hasOriginalFile =
       typeof originalPdfPath === "string" &&
       originalPdfPath !== "#" &&
-      existsSync(originalPdfPath);
+      (await ensureLocalStorageFile(originalPdfPath));
 
     // ── Phase 3: microservice overlay path (segment bboxJson metadata) ──────
     const overlayBlocks: OverlayBlock[] = allSegments
@@ -465,7 +465,7 @@ export async function GET(
 
     if (overlayBlocks.length > 0) {
       const srcPath = ocrSourceExists ? ocrSourcePath! : originalPdfPath;
-      if (srcPath && srcPath !== "#" && existsSync(srcPath)) {
+      if (srcPath && srcPath !== "#" && (await ensureLocalStorageFile(srcPath))) {
         console.log("[deliver] Phase3 microservice overlay — blocks:", overlayBlocks.length, "| src:", srcPath);
         const srcBuffer = await fsReadFile(srcPath);
         try {

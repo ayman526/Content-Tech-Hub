@@ -618,6 +618,8 @@ export async function persistPptx(tmpPath: string): Promise<string> {
   await mkdir(PPTX_STORAGE_DIR, { recursive: true });
   const dest = join(PPTX_STORAGE_DIR, `${randomUUID()}.pptx`);
   await copyFile(tmpPath, dest);
+  const { persistStorageFile } = await import("./object-storage");
+  await persistStorageFile(dest);
   return dest;
 }
 

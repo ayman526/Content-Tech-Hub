@@ -9,7 +9,9 @@ const allowedOrigins = [
   "*.replit.dev",
   "*.repl.co",
   "*.picard.replit.dev",
+  "*.vercel.app",
   ...(replitDomain ? [replitDomain] : []),
+  ...(process.env.APP_DOMAIN ? [process.env.APP_DOMAIN] : []),
 ];
 
 const nextConfig: NextConfig = {

@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.pythonlibs
+storage
+attached_assets
+client
+server
+*.dump
+storage.zip
+.env*

@@ -26,5 +26,11 @@ export function toAbsoluteStoragePath(input: string | null | undefined): string 
   if (/^https?:\/\//i.test(value)) return value;
   if (value.startsWith("/storage/")) return path.join(STORAGE_ROOT, value.slice("/storage/".length));
   if (value.startsWith("storage/")) return path.join(process.cwd(), value);
+  // Absolute paths recorded on another host (e.g. /home/runner/workspace/storage/pdfs/x.pdf
+  // from Replit) are re-rooted onto this instance's ./storage directory.
+  const idx = value.lastIndexOf("/storage/");
+  if (path.isAbsolute(value) && idx !== -1) {
+    return path.join(STORAGE_ROOT, value.slice(idx + "/storage/".length));
+  }
   return value;
 }

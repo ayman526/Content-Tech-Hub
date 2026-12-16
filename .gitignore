@@ -16,3 +16,6 @@ storage/
 
 # PDF processor downloaded fonts
 services/pdf-processor/fonts/
+
+.env.migration
+*.dump

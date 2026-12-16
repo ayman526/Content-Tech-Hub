@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { hasFeature } from "@/lib/plan-features";
 import { mkdir, writeFile, stat } from "fs/promises";
+import { persistStorageFile, ensureLocalStorageFile } from "@/lib/object-storage";
 import { join } from "path";
 import { randomUUID } from "crypto";
 import { getOcrProvider, getOcrConfidenceThreshold, buildOcrEnrichment, type OcrPage } from "@/lib/ocr-pipeline";
@@ -183,6 +184,7 @@ export async function POST(req: NextRequest) {
     const storedName = `${randomUUID()}.${ext}`;
     const storedPath = join(dir, storedName);
     await writeFile(storedPath, buf);
+    await persistStorageFile(storedPath);
 
     sourceFilename = filename;
     sourceFileUrl = `/storage/${allowedPdf ? "pdfs" : "images"}/${storedName}`;
@@ -324,6 +326,7 @@ export async function POST(req: NextRequest) {
     const dir = pdfMatch ? PDF_STORAGE_DIR : IMAGE_STORAGE_DIR;
     const absPath = join(dir, baseName);
     try {
+      if (!(await ensureLocalStorageFile(absPath))) throw new Error("missing");
       await stat(absPath);
     } catch {
       return NextResponse.json(

@@ -2,8 +2,8 @@ import { simulateRouting } from "./routing-engine";
 import { decrypt } from "./encrypt";
 import { prisma as prismaGlobal } from "./prisma";
 
-const OPENAI_BASE_URL = process.env.AI_INTEGRATIONS_OPENAI_BASE_URL ?? "https://api.openai.com/v1";
-const OPENAI_API_KEY = process.env.AI_INTEGRATIONS_OPENAI_KEY ?? process.env.AI_INTEGRATIONS_OPENAI_API_KEY ?? "";
+const OPENAI_BASE_URL = process.env.AI_INTEGRATIONS_OPENAI_BASE_URL ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1";
+const OPENAI_API_KEY = process.env.AI_INTEGRATIONS_OPENAI_KEY ?? process.env.AI_INTEGRATIONS_OPENAI_API_KEY ?? process.env.OPENAI_API_KEY ?? "";
 const SYSTEM_DEFAULT_MODEL = "gpt-5-nano";
 
 interface ModelConfig {
