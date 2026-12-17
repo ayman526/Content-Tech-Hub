@@ -19,3 +19,4 @@ services/pdf-processor/fonts/
 
 .env.migration
 *.dump
+.env.vercel
